@@ -37,11 +37,19 @@ export default function CreateOrderPage() {
 
     const [buyerErrors, setBuyerErrors] = useState<Record<string, string>>({});
 
+
     /* ---------------- PRODUCTS ---------------- */
     const [products, setProducts] = useState<any[]>([]);
 
 
-
+    const totalOrderValue = products.reduce(
+        (sum, p) => sum + p.totalPrice,
+        0
+    );
+    /*---------------Dangerous <Goods----------*/
+    const [dangerousGoods, setDangerousGoods] = useState(false);
+    /*-----------------Payment Method-------------*/
+    const [paymentMethod, setPaymentMethod] = useState<"COD" | "PREPAID">("COD");
 
     /*-----------------Cancel -------------------*/
     const router = useRouter();
@@ -291,7 +299,96 @@ export default function CreateOrderPage() {
                     <div>Volumetric Weight: {volumetricWeight} KG</div>
                     <div>Applicable Weight: {applicableWeight} KG</div>
                 </div>
+
             </OrderSection>
+            {/* Dangerous Goods */}
+            <div className="mt-8">
+                <h4 className="font-extrabold text-white">Dangerous Goods</h4>
+                <p className="mt-1 mb-3 text-sm font-semibold text-slate-300">
+                    Indicate whether the order contains any dangerous goods
+                </p>
+
+                <div className="flex gap-6 py-2">
+                    <label
+                        htmlFor="dangerousGoodsNo"
+                        className="flex items-center gap-3 text-sm font-medium text-white cursor-pointer"
+                    >
+                        <input
+                            id="dangerousGoodsNo"
+                            type="radio"
+                            name="dangerousGoods"
+                            checked={!dangerousGoods}
+                            onChange={() => setDangerousGoods(false)}
+                            className="w-5 h-5"
+                        />
+                        No
+                    </label>
+
+                    <label
+                        htmlFor="dangerousGoodsYes"
+                        className="flex items-center gap-3 text-sm font-medium text-white cursor-pointer"
+                    >
+                        <input
+                            id="dangerousGoodsYes"
+                            type="radio"
+                            name="dangerousGoods"
+                            checked={dangerousGoods}
+                            onChange={() => setDangerousGoods(true)}
+                            className="w-5 h-5"
+                        />
+                        Yes
+                    </label>
+                </div>
+            </div>
+
+            {/*Payment Method */}
+            <div className="mt-8">
+                <h4 className="font-extrabold text-white"> Payment Method</h4>
+                <p className="mt-1 mb-3 text-sm font-semibold text-slate-300">
+                    Select how the buyer will pay
+                </p>
+                <div className="flex gap-6 py-2">
+                    <label htmlFor="paymmentCOD"
+                        className="flex items-center gap-3 text-sm font-medium text-white cursor-pointer">
+                        <input
+                            id="paymentCOD"
+                            type="radio"
+                            name="paymentMethod"
+                            checked={paymentMethod === "COD"}
+                            onChange={() => setPaymentMethod("COD")}
+                            className="w-5 h-5"
+                        />
+                        Cash on Delivery (COD)
+                    </label>
+
+                    <label
+                        htmlFor="paymentPREPAID"
+                        className="flex items-center gap-3 text-sm font-medium text-white cursor-pointer"
+                    >
+                        <input
+                            id="paymentPREPAID"
+                            type="radio"
+                            name="paymentMethod"
+                            checked={paymentMethod === "PREPAID"}
+                            onChange={() => setPaymentMethod("PREPAID")}
+                            className="w-5 h-5"
+                        />
+                        Prepaid
+                    </label>
+                </div>
+
+
+
+
+
+            </div>
+
+            {/* Total Order Value */}
+            <div className="mt-6 bg-white/95 text-black rounded-md p-4 flex justify-between items-center">
+                <span className="font-semibold">Total Order Value</span>
+                <span className="font-semibold">₹ {totalOrderValue}</span>
+            </div>
+
 
             <div className="flex justify-end gap-3">
                 <Button variant="outline" onClick={handleCancelOrder} >Cancel</Button>
