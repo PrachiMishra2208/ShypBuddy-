@@ -1,0 +1,159 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+////////////////////
+/// USER
+////////////////////
+model User {
+  id       Int    @id @default(autoincrement())
+  email    String @unique
+  password String
+
+  pickupAddresses Address[]
+  // buyers          Buyer[]
+  // products        Product[]
+  orders          Order[]
+
+  createdAt DateTime @default(now())
+}
+
+////////////////////
+/// ADDRESS (Pickup + Shipping)
+////////////////////
+model Address {
+  id     Int  @id @default(autoincrement())
+  userId Int
+  user   User @relation(fields: [userId], references: [id])
+
+  tag      String
+  phone    String
+  address  String
+  landmark String?
+  pincode  String
+  city     String
+  state    String
+  country  String
+
+  pickupOrders   Order[] @relation("PickupAddress")
+  shippingOrders Order[] @relation("ShippingAddress")
+
+  createdAt DateTime @default(now())
+
+  @@unique([userId, tag])
+}
+
+////////////////////
+/// BUYER
+////////////////////
+model Buyer {
+  id     Int @id @default(autoincrement())
+  userId Int
+  // user   User @relation(fields: [userId], references: [id])
+
+  name            String
+  phone           String
+  alternateNumber String?
+  email           String?
+
+  orders Order[]
+
+  @@unique([userId, phone])
+}
+
+////////////////////
+/// PRODUCT (Catalog)
+////////////////////
+model Product {
+  id     Int @id @default(autoincrement())
+  userId Int
+  // user   User @relation(fields: [userId], references: [id])
+
+  name     String
+  category String
+  SKU      String?
+  HSN      String?
+
+  orderItems OrderProduct[]
+
+  @@unique([userId, name])
+}
+
+////////////////////
+/// ORDER
+////////////////////
+model Order {
+  id      Int    @id @default(autoincrement())
+  orderNo String // ✅ FIXED
+
+  userId Int
+  user   User @relation(fields: [userId], references: [id])
+
+  buyerId Int
+  buyer   Buyer @relation(fields: [buyerId], references: [id])
+
+  pickupAddressId Int
+  pickupAddress   Address @relation("PickupAddress", fields: [pickupAddressId], references: [id])
+
+  shippingAddressId Int
+  shippingAddress   Address @relation("ShippingAddress", fields: [shippingAddressId], references: [id])
+
+  // 📦 Package Details
+  physicalWeight   Float
+  length           Float
+  breadth          Float
+  height           Float
+  volumetricWeight Float
+  dangerousGoods   Boolean @default(false)
+
+  // 💰 Payment & Status
+  paymentMethod PaymentMethod
+  orderStatus   OrderStatus
+
+  // 🧾 Totals
+  totalOrderValue Float
+
+  products OrderProduct[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, orderNo])
+}
+
+////////////////////
+/// ORDER PRODUCTS
+////////////////////
+model OrderProduct {
+  id        Int @id @default(autoincrement())
+  orderId   Int
+  productId Int
+
+  order   Order   @relation(fields: [orderId], references: [id])
+  product Product @relation(fields: [productId], references: [id])
+
+  quantity   Int
+  unitPrice  Float
+  totalPrice Float
+}
+//changes needed here
+
+////////////////////
+/// ENUMS
+////////////////////
+enum PaymentMethod {
+  PREPAID
+  COD
+}
+
+enum OrderStatus {
+  CREATED
+  CONFIRMED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
