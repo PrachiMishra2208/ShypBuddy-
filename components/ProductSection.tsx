@@ -3,6 +3,13 @@
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
 
 const CATEGORIES = [
     "Electronics",
@@ -126,21 +133,31 @@ export default function ProductSection({
                 </div>
 
                 {/* Category */}
+                {/* Category */}
                 <div>
-                    <select
-                        className="w-full h-10 rounded-md bg-transparent border border-white/20 px-3"
+                    <Select
                         value={form.category}
-                        onChange={(e) =>
-                            setForm({ ...form, category: e.target.value })
+                        onValueChange={(value) =>
+                            setForm({ ...form, category: value })
                         }
                     >
-                        <option value="">Select Category *</option>
-                        {CATEGORIES.map((c) => (
-                            <option key={c} value={c}>
-                                {c}
-                            </option>
-                        ))}
-                    </select>
+                        <SelectTrigger className="w-full bg-[#020617] border border-white/20 text-white">
+                            <SelectValue placeholder="Select Category *" />
+                        </SelectTrigger>
+
+                        <SelectContent className="bg-[#020617] text-white border border-white/10">
+                            {CATEGORIES.map((c) => (
+                                <SelectItem
+                                    key={c}
+                                    value={c}
+                                    className="focus:bg-white/10 focus:text-white cursor-pointer"
+                                >
+                                    {c}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+
                     {errors.category && (
                         <p className="text-red-500 text-xs mt-1">
                             {errors.category}
