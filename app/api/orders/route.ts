@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import prisma from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { successResponse, errorResponse } from "@/lib/api-response";
+import { NextResponse } from "next/server";
 
 export async function POST(req: NextRequest) {
     try {
@@ -153,7 +154,7 @@ export async function POST(req: NextRequest) {
         });
     }
 }
-export async function GET() {
+export async function GET(req: NextRequest) {
     try {
         const user = await getCurrentUser();
         if (!user) {
@@ -163,9 +164,39 @@ export async function GET() {
             });
         }
 
+        const { searchParams } = new URL(req.url);
+        const orderNo = searchParams.get("orderNo");
+        const sort = searchParams.get("sort") || "desc"; // asc | desc
+        //for pagination
+        const page = Number(searchParams.get("page") || 1);
+        const limit = Number(searchParams.get("limit") || 10);
+
+        const skip = (page - 1) * limit;
+
+        const where: any = {
+            userId: user.id,
+        };
+
+        if (orderNo) {
+            where.orderNo = {
+                contains: orderNo,
+            };
+        }
+
+
+        //total count 
+        const totalCount = await prisma.order.count({
+            where,
+        });
+
+        //fetching pagination orderss
         const orders = await prisma.order.findMany({
-            where: { userId: user.id },
-            orderBy: { createdAt: "desc" },
+            where,
+            skip,
+            take: limit,
+            orderBy: {
+                createdAt: sort === "asc" ? "asc" : "desc",
+            },
             include: {
                 buyer: true,
                 pickupAddress: true,
@@ -180,7 +211,12 @@ export async function GET() {
         return successResponse({
             statusCode: 200,
             message: "Orders fetched",
-            data: orders,
+            data: {
+                orders,
+                pagination: {
+                    total: totalCount, page, limit, totalPages: Math.ceil(totalCount / limit),
+                },
+            },
         });
     } catch (error) {
         console.error("Fetch orders error:", error);
