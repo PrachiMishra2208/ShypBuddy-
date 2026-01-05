@@ -25,6 +25,29 @@ export async function POST(req: NextRequest) {
             packageDetails,
             paymentMethod,
         } = body;
+        //this is validation for all the fields :
+        if (
+            !buyer?.name ||
+            !buyer?.phone ||
+            !buyerAddress?.address ||
+            !buyerAddress?.pincode ||
+            !buyerAddress?.city ||
+            !buyerAddress?.state ||
+            !buyerAddress?.country ||
+            !pickupAddressId ||
+            !products?.length ||
+            !packageDetails?.weight ||
+            !packageDetails?.length ||
+            !packageDetails?.breadth ||
+            !packageDetails?.height ||
+            !paymentMethod
+        ) {
+            return errorResponse({
+                statusCode: 400,
+                message:
+                    "Please fill all required fields: Full Name, Mobile Number, Pickup Address, City, State, Country, Weight, Length, Breadth, Height, Products, Payment Method",
+            });
+        }
 
         // 🧮 WEIGHTS
         const volumetricWeight =

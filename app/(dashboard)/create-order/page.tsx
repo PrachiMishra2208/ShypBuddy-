@@ -8,6 +8,7 @@ import AddPickupAddressModal from "@/components/AddPickupAddressModal";
 import ProductSection from "@/components/ProductSection";
 import BuyerDetailsSection from "@/components/BuyerDetailsSection";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 /* helper */
 const getVolumetricWeight = (l: number, b: number, h: number) =>
@@ -120,17 +121,17 @@ export default function CreateOrderPage() {
         if (isSubmitting) return;
 
         if (!pickup) {
-            alert("Please select a pickup address");
+            toast.error("Please select a pickup address");
             return;
         }
 
         if (Object.values(buyerErrors).some(Boolean)) {
-            alert("Please fix buyer details");
+            toast.error("Please fix buyer details");
             return;
         }
 
         if (!packageDetails.weight || Number(packageDetails.weight) <= 0) {
-            alert("Package weight must be greater than 0");
+            toast.error("Package weight must be greater than 0");
             return;
         }
 
@@ -159,13 +160,33 @@ export default function CreateOrderPage() {
 
                 packageDetails: {
                     weight: Number(packageDetails.weight),
-                    length: Number(packageDetails.length || 0),
-                    breadth: Number(packageDetails.breadth || 0),
-                    height: Number(packageDetails.height || 0),
+                    length: Number(packageDetails.length),
+                    breadth: Number(packageDetails.breadth),
+                    height: Number(packageDetails.height),
                 },
 
-                paymentMethod: "COD",
+                paymentMethod,
             };
+
+
+            if (
+                !buyerForm.buyerName ||
+                !buyerForm.buyerPhone ||
+                !buyerForm.buyerAddress ||
+                !buyerForm.buyerCity ||
+                !buyerForm.buyerState ||
+                !buyerForm.buyerPincode ||
+                products.length === 0 ||
+                !packageDetails.weight ||
+                !packageDetails.length ||
+                !packageDetails.breadth ||
+                !packageDetails.height
+            ) {
+                toast.error("Please fill all required fields");
+                return;
+            }
+
+            console.log("CREATE ORDER PAYLOAD", payload);
 
             const res = await fetch("/api/orders", {
                 method: "POST",
@@ -177,14 +198,15 @@ export default function CreateOrderPage() {
             const data = await res.json();
 
             if (!res.ok) {
-                alert(data.message || "Failed to create order");
+                toast.error(data.message || "Failed to create order");
                 return;
             }
 
-            alert(`Order created successfully!\nOrder No: ${data.data.orderNo}`);
+            toast.success(`Order created successfully!\nOrder No: ${data.data.orderNo}`);
+            router.push("/orders");
         } catch (err) {
             console.error("CREATE ORDER ERROR ❌", err);
-            alert("Something went wrong");
+            toast.success("Something went wrong");
         } finally {
             setIsSubmitting(false);
         }
