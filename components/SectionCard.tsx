@@ -1,13 +1,20 @@
+import { ReactNode } from "react";
+import { cn } from "@/lib/utils";
+
+type SectionCardProps = {
+    title: string;
+    className?: string;
+    children: ReactNode;
+};
+
 export default function SectionCard({
     title,
+    className,
     children,
-}: {
-    title: string;
-    children: React.ReactNode;
-}) {
+}: SectionCardProps) {
     return (
-        <div className="rounded-xl border bg-card p-6 shadow">
-            <h2 className="text-lg font-semibold mb-4">
+        <div className={cn("rounded-xl p-6", className)}>
+            <h2 className="mb-4 text-sm font-semibold text-white">
                 {title}
             </h2>
             {children}

@@ -10,21 +10,20 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
+import { Address } from "@prisma/client";
 
 type Props = {
     open: boolean;
     onClose: () => void;
-    pickupAddresses: { tag: string }[]; // ✅ REQUIRED
+    onSuccess: (address: Address) => void; // ✅ REQUIRED
 };
 
 export default function AddPickupAddressModal({
     open,
     onClose,
-    pickupAddresses = [],
+    onSuccess,
 }: Props) {
     const [loading, setLoading] = useState(false);
-
-    const normalizeTag = (tag: string) => tag.trim().toUpperCase();
 
     const [errors, setErrors] = useState<{
         tag?: string;
@@ -46,32 +45,18 @@ export default function AddPickupAddressModal({
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const { name, value } = e.target;
 
-        // 🔹 TAG VALIDATION
         if (name === "tag") {
             const cleanValue = value.replace(/[^a-zA-Z\s]/g, "");
-            const normalized = normalizeTag(cleanValue);
-
-            const tagExists = pickupAddresses.some(
-                (addr) => normalizeTag(addr.tag) === normalized
-            );
-
             setErrors((prev) => ({
                 ...prev,
-                tag: tagExists
-                    ? "This pickup tag already exists"
-                    : cleanValue.trim()
-                        ? undefined
-                        : "Pickup tag is required",
+                tag: cleanValue.trim() ? undefined : "Pickup tag is required",
             }));
-
             setForm({ ...form, tag: cleanValue });
             return;
         }
 
-        // 🔹 PHONE VALIDATION
         if (name === "phone") {
             const digits = value.replace(/\D/g, "").slice(0, 10);
-
             setErrors((prev) => ({
                 ...prev,
                 phone:
@@ -79,15 +64,12 @@ export default function AddPickupAddressModal({
                         ? undefined
                         : "Phone number must be 10 digits",
             }));
-
             setForm({ ...form, phone: digits });
             return;
         }
 
-        // 🔹 PINCODE VALIDATION
         if (name === "pincode") {
             const digits = value.replace(/\D/g, "").slice(0, 6);
-
             setErrors((prev) => ({
                 ...prev,
                 pincode:
@@ -95,7 +77,6 @@ export default function AddPickupAddressModal({
                         ? undefined
                         : "Pincode must be exactly 6 digits",
             }));
-
             setForm({ ...form, pincode: digits });
             return;
         }
@@ -105,13 +86,11 @@ export default function AddPickupAddressModal({
 
     // 🔹 SUBMIT
     const handleSubmit = async () => {
-        // 🚫 BLOCK SUBMIT IF ANY ERROR
         if (Object.values(errors).some(Boolean)) {
             toast.error("Please fix errors before saving");
             return;
         }
 
-        // 🚫 REQUIRED FIELD CHECK
         if (
             !form.tag ||
             !form.phone ||
@@ -141,7 +120,9 @@ export default function AddPickupAddressModal({
         }
 
         toast.success("Pickup address added");
-        onClose();
+
+        // ✅ THIS IS THE KEY LINE
+        onSuccess(data.data);
 
         setForm({
             tag: "",
@@ -153,6 +134,7 @@ export default function AddPickupAddressModal({
             country: "India",
         });
         setErrors({});
+        onClose();
     };
 
     return (
@@ -163,7 +145,6 @@ export default function AddPickupAddressModal({
                 </DialogHeader>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {/* TAG */}
                     <div>
                         <Input
                             name="tag"
@@ -172,13 +153,10 @@ export default function AddPickupAddressModal({
                             onChange={handleChange}
                         />
                         {errors.tag && (
-                            <p className="text-sm text-red-500 mt-1">
-                                {errors.tag}
-                            </p>
+                            <p className="text-sm text-red-500 mt-1">{errors.tag}</p>
                         )}
                     </div>
 
-                    {/* PHONE */}
                     <div>
                         <Input
                             name="phone"
@@ -187,13 +165,10 @@ export default function AddPickupAddressModal({
                             onChange={handleChange}
                         />
                         {errors.phone && (
-                            <p className="text-sm text-red-500 mt-1">
-                                {errors.phone}
-                            </p>
+                            <p className="text-sm text-red-500 mt-1">{errors.phone}</p>
                         )}
                     </div>
 
-                    {/* ADDRESS */}
                     <Input
                         name="address"
                         placeholder="Complete Address"
@@ -208,6 +183,7 @@ export default function AddPickupAddressModal({
                         value={form.city}
                         onChange={handleChange}
                     />
+
                     <Input
                         name="state"
                         placeholder="State"
@@ -215,7 +191,6 @@ export default function AddPickupAddressModal({
                         onChange={handleChange}
                     />
 
-                    {/* PINCODE */}
                     <div>
                         <Input
                             name="pincode"
@@ -224,9 +199,7 @@ export default function AddPickupAddressModal({
                             onChange={handleChange}
                         />
                         {errors.pincode && (
-                            <p className="text-sm text-red-500 mt-1">
-                                {errors.pincode}
-                            </p>
+                            <p className="text-sm text-red-500 mt-1">{errors.pincode}</p>
                         )}
                     </div>
 

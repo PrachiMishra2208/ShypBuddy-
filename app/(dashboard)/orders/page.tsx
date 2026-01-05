@@ -1,12 +1,25 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { da } from "zod/v4/locales";
+import OrdersHeader from "@/components/OrdersHeader";
+
+type OrderFilters = {
+    sort?: "asc" | "desc";
+    paymentMode?: string;
+    sku?: string;
+    hsn?: string;
+    tag?: string;
+    fromDate?: string;
+    toDate?: string;
+};
+
+
 
 export default function OrdersPage() {
+
     const [orders, setOrders] = useState<any[]>([]);
     const [orderNo, setOrderNo] = useState("");
-    const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
+    const [filters, setFilters] = useState<OrderFilters>({});
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
 
@@ -16,8 +29,19 @@ export default function OrdersPage() {
         try {
             const params = new URLSearchParams();
 
+            // existing filters
             if (orderNo) params.append("orderNo", orderNo);
-            params.append("sort", sortOrder);
+
+            // drawer filters
+            if (filters.sort) params.append("sort", filters.sort);
+            if (filters.paymentMode) params.append("paymentMode", filters.paymentMode);
+            if (filters.sku) params.append("sku", filters.sku);
+            if (filters.hsn) params.append("hsn", filters.hsn);
+            if (filters.tag) params.append("tag", filters.tag);
+            if (filters.fromDate) params.append("fromDate", filters.fromDate);
+            if (filters.toDate) params.append("toDate", filters.toDate);
+
+            // pagination
             params.append("page", pageNumber.toString());
             params.append("limit", LIMIT.toString());
 
@@ -32,52 +56,27 @@ export default function OrdersPage() {
         }
     };
 
-    // Load orders on page load
+    // initial load + refetch on filters
     useEffect(() => {
-        fetchOrders();
-    }, []);
+        fetchOrders(1);
+    }, [filters]);
 
     return (
         <div className="space-y-4">
             <h1 className="text-2xl font-semibold">Forward Orders</h1>
 
-            {/* Filters */}
-            <div className="flex flex-wrap gap-4 items-end">
-                {/* Order No */}
-                <div>
-                    <label className="text-sm opacity-70">Order No</label>
-                    <input
-                        type="text"
-                        value={orderNo}
-                        onChange={(e) => setOrderNo(e.target.value)}
-                        placeholder="Enter order no"
-                        className="block h-10 px-3 rounded-md bg-black/5 border border-white/10"
-                    />
-                </div>
+            {/* HEADER WITH FILTER ICON */}
+            <OrdersHeader
+                onApplyFilters={(appliedFilters) => setFilters(appliedFilters)}
+                onSearch={(value) => {
+                    setOrderNo(value);
+                    fetchOrders(1);
+                }}
+            />
 
-                {/* Date Sort */}
-                <div>
-                    <label className="text-sm opacity-70">Date</label>
-                    <select
-                        value={sortOrder}
-                        onChange={(e) =>
-                            setSortOrder(e.target.value as "asc" | "desc")
-                        }
-                        className="block h-10 px-3 rounded-md bg-black border border-white/10"
-                    >
-                        <option value="desc">Newest first</option>
-                        <option value="asc">Oldest first</option>
-                    </select>
-                </div>
 
-                {/* Search Button */}
-                <button onClick={() => fetchOrders(1)}>
-                    Search
-                </button>
 
-            </div>
-
-            {/* Orders Table */}
+            {/* ORDERS TABLE */}
             <div className="bg-white/5 rounded-lg overflow-hidden">
                 <table className="w-full text-sm">
                     <thead className="bg-white/10">
@@ -93,10 +92,7 @@ export default function OrdersPage() {
 
                     <tbody>
                         {orders.map((order) => (
-                            <tr
-                                key={order.id}
-                                className="border-t border-white/10"
-                            >
+                            <tr key={order.id} className="border-t border-white/10">
                                 <td className="p-3">{order.orderNo}</td>
 
                                 <td className="p-3">
@@ -134,24 +130,27 @@ export default function OrdersPage() {
                 </table>
             </div>
 
-            {/*Pagination*/}
+            {/* PAGINATION */}
             <div className="flex justify-end items-center gap-3 mt-4">
-                <button disabled={page === 1}
+                <button
+                    disabled={page === 1}
                     onClick={() => fetchOrders(page - 1)}
-                    className="px-3 py-1 rounded bg-white/10 hover:bg-white/20 disabled:opacity-40">
-                    Prev</button>
-                <span className="text-sm opacity-70">
-                    Page{page} of {totalPages}
-                </span>
-                <button disabled={page === totalPages}
-                    onClick={() => fetchOrders(page + 1)}
-                    className="px-3 py-1 rounded bg-white/10 hover:bg-white/20 disabled:opacity-40">
-                    Next
-
+                    className="px-3 py-1 rounded bg-white/10 hover:bg-white/20 disabled:opacity-40"
+                >
+                    Prev
                 </button>
 
+                <span className="text-sm opacity-70">
+                    Page {page} of {totalPages}
+                </span>
 
-
+                <button
+                    disabled={page === totalPages}
+                    onClick={() => fetchOrders(page + 1)}
+                    className="px-3 py-1 rounded bg-white/10 hover:bg-white/20 disabled:opacity-40"
+                >
+                    Next
+                </button>
             </div>
         </div>
     );

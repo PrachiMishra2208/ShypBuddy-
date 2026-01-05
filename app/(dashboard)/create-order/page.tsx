@@ -9,6 +9,7 @@ import ProductSection from "@/components/ProductSection";
 import BuyerDetailsSection from "@/components/BuyerDetailsSection";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import SectionCard from "@/components/SectionCard";
 
 /* helper */
 const getVolumetricWeight = (l: number, b: number, h: number) =>
@@ -16,6 +17,7 @@ const getVolumetricWeight = (l: number, b: number, h: number) =>
 
 export default function CreateOrderPage() {
     /* ---------------- PICKUP ---------------- */
+    const [isRtoSameAsPickup, setIsRtoSameAsPickup] = useState(true);
     const [addresses, setAddresses] = useState<any[]>([]);
     const [query, setQuery] = useState("");
     const [pickup, setPickup] = useState<any>(null);
@@ -212,212 +214,202 @@ export default function CreateOrderPage() {
         }
     };
 
-    return (
-        <div className="max-w-6xl mx-auto space-y-8 pb-20">
-            <OrderSection title="Pick Up From">
-                <Input
-                    placeholder="Search pickup address"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                />
 
-                {query && !pickup && (
-                    <div className="mt-2 rounded-md border max-h-60 overflow-y-auto">
+    return (
+        <div className="min-h-screen bg-[#0B1220] px-4 py-8 text-white">
+            <div className="max-w-6xl mx-auto">
+
+                {/* PICKUP ADDRESS */}
+                <SectionCard
+                    title="Pick Up From"
+                    className="bg-[#111A2E] border border-white/5 rounded-xl p-6 mb-6"
+                >
+                    <Input
+                        placeholder="Search pickup address"
+                        value={query}
+                        onChange={(e) => setQuery(e.target.value)}
+                        className="bg-[#0F172A] border border-white/10 text-white placeholder:text-slate-400"
+                    />
+
+                    {/* PICKUP ADDRESS LIST */}
+                    <div className="mt-4 space-y-2 max-h-60 overflow-y-auto">
                         {addresses
-                            .filter(
-                                (a) =>
-                                    a.tag
-                                        .toLowerCase()
-                                        .includes(query.toLowerCase()) ||
-                                    a.city
-                                        .toLowerCase()
-                                        .includes(query.toLowerCase())
+                            .filter((addr) =>
+                                addr.tag.toLowerCase().includes(query.toLowerCase())
                             )
-                            .map((a) => (
+                            .map((addr) => (
                                 <div
-                                    key={a.id}
-                                    className="p-3 cursor-pointer hover:bg-white/10"
-                                    onClick={() => {
-                                        setPickup(a);
-                                        setQuery(a.tag);
-                                    }}
+                                    key={addr.id}
+                                    onClick={() => setPickup(addr)}
+                                    className={`cursor-pointer rounded-md border p-3 transition
+                  ${pickup?.id === addr.id
+                                            ? "border-blue-500 bg-blue-500/10"
+                                            : "border-white/10 hover:bg-white/5"
+                                        }`}
                                 >
-                                    <p className="font-semibold">
-                                        {a.tag.toUpperCase()}
-                                    </p>
-                                    <p className="text-sm opacity-70">
-                                        {a.address}, {a.city}
-                                    </p>
+                                    <div className="font-medium text-white">
+                                        {addr.tag}
+                                    </div>
+                                    <div className="text-sm text-slate-400">
+                                        {addr.address}, {addr.city}
+                                    </div>
                                 </div>
                             ))}
+
+                        {addresses.length === 0 && (
+                            <p className="text-sm text-slate-400">
+                                No pickup addresses found
+                            </p>
+                        )}
                     </div>
-                )}
 
-                <Button
-                    variant="outline"
-                    className="mt-3"
-                    onClick={() => setShowModal(true)}
+                    {/* ADD NEW PICKUP ADDRESS */}
+                    <button
+                        type="button"
+                        onClick={() => setShowModal(true)}
+                        className="mt-4 flex items-center gap-1 text-sm font-bold text-indigo-400 hover:text-indigo-300 transition-colors"
+                    >
+                        <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            strokeWidth={1.5}
+                            stroke="currentColor"
+                            className="h-6 w-6"
+                        >
+                            <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="M12 9v6m3-3H9m12 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
+                            />
+                        </svg>
+                        <span>Add new pickup address</span>
+                    </button>
+                </SectionCard>
+
+                {/* RTO */}
+                <div className="mb-6 flex items-center gap-3">
+                    <input
+                        type="checkbox"
+                        checked={isRtoSameAsPickup}
+                        onChange={(e) => setIsRtoSameAsPickup(e.target.checked)}
+                        className="h-4 w-4 accent-blue-500"
+                    />
+                    <label className="text-sm text-slate-200">
+                        RTO (Return To Origin) Address is same as Pickup Address
+                    </label>
+                </div>
+
+                {/* BUYER DETAILS */}
+                <SectionCard
+                    title="Add Buyer's Details"
+                    className="bg-[#111A2E] border border-white/5 rounded-xl p-6 mb-6"
                 >
-                    + Add new pickup address
-                </Button>
+                    <BuyerDetailsSection
+                        form={buyerForm}
+                        setForm={setBuyerForm}
+                        errors={buyerErrors}
+                        setErrors={setBuyerErrors}
+                    />
+                </SectionCard>
 
+                {/* PRODUCT DETAILS */}
+                <SectionCard
+                    title="Product Details"
+                    className="bg-[#111A2E] border border-white/5 rounded-xl p-6 mb-6"
+                >
+                    <ProductSection
+                        products={products}
+                        setProducts={setProducts}
+                    />
+                </SectionCard>
+
+                {/* PACKAGE DETAILS */}
+                <SectionCard
+                    title="Package Details"
+                    className="bg-[#111A2E] border border-white/5 rounded-xl p-6 mb-6"
+                >
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        {["weight", "length", "breadth", "height"].map((field) => (
+                            <input
+                                key={field}
+                                className="h-11 rounded-md bg-[#0F172A] border border-white/10 px-4 text-white"
+                                placeholder={`${field} ${field === "weight" ? "(kg)" : "(cm)"}`}
+                                value={(packageDetails as any)[field]}
+                                onChange={(e) =>
+                                    handlePackageChange(field as any, e.target.value)
+                                }
+                            />
+                        ))}
+                    </div>
+
+                    <div className="mt-3 flex gap-6 text-sm text-slate-300">
+                        <span>Volumetric Weight: {volumetricWeight} KG</span>
+                        <span>Applicable Weight: {applicableWeight} KG</span>
+                    </div>
+                </SectionCard>
+
+                {/* PAYMENT METHOD */}
+                <div className="bg-[#111A2E] border border-white/5 rounded-xl p-6 mb-6">
+                    <h4 className="font-semibold">Payment Method</h4>
+
+                    <div className="mt-3 flex gap-8">
+                        <label className="flex items-center gap-3 cursor-pointer">
+                            <input
+                                type="radio"
+                                checked={paymentMethod === "COD"}
+                                onChange={() => setPaymentMethod("COD")}
+                                className="h-5 w-5 accent-blue-500"
+                            />
+                            COD
+                        </label>
+
+                        <label className="flex items-center gap-3 cursor-pointer">
+                            <input
+                                type="radio"
+                                checked={paymentMethod === "PREPAID"}
+                                onChange={() => setPaymentMethod("PREPAID")}
+                                className="h-5 w-5 accent-blue-500"
+                            />
+                            Prepaid
+                        </label>
+                    </div>
+                </div>
+
+                {/* TOTAL */}
+                <div className="mt-6 bg-white text-black rounded-lg p-4 flex justify-between">
+                    <span className="font-semibold">Total Order Value</span>
+                    <span className="font-bold">₹ {totalOrderValue}</span>
+                </div>
+
+                {/* ACTIONS */}
+                <div className="mt-6 flex justify-end gap-3">
+                    <button
+                        onClick={handleCancelOrder}
+                        className="h-11 px-6 rounded-md border border-white/20"
+                    >
+                        Cancel
+                    </button>
+
+                    <button
+                        onClick={createOrder}
+                        disabled={isSubmitting}
+                        className="h-11 px-6 rounded-md bg-gradient-to-r from-blue-500 to-violet-500"
+                    >
+                        {isSubmitting ? "Creating..." : "Create Order"}
+                    </button>
+                </div>
+
+                {/* ✅ MODAL MUST BE INSIDE RETURN */}
                 <AddPickupAddressModal
                     open={showModal}
                     onClose={() => setShowModal(false)}
-                    pickupAddresses={addresses}
+                    onSuccess={(newAddress) => {
+                        setAddresses((prev) => [newAddress, ...prev]);
+                        setPickup(newAddress);
+                        setShowModal(false);
+                    }}
                 />
-            </OrderSection>
-
-            <OrderSection title="Add Buyer’s Details">
-                <BuyerDetailsSection
-                    form={buyerForm}
-                    setForm={setBuyerForm}
-                    errors={buyerErrors}
-                    setErrors={setBuyerErrors}
-                />
-            </OrderSection>
-
-            <OrderSection title="Product Details">
-                <ProductSection products={products} setProducts={setProducts} />
-            </OrderSection>
-
-            <OrderSection title="Package Details">
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                    <input
-                        className="input"
-                        placeholder="Weight (kg) *"
-                        value={packageDetails.weight}
-                        onChange={(e) =>
-                            handlePackageChange("weight", e.target.value)
-                        }
-                    />
-                    <input
-                        className="input"
-                        placeholder="Length (cm)"
-                        value={packageDetails.length}
-                        onChange={(e) =>
-                            handlePackageChange("length", e.target.value)
-                        }
-                    />
-                    <input
-                        className="input"
-                        placeholder="Breadth (cm)"
-                        value={packageDetails.breadth}
-                        onChange={(e) =>
-                            handlePackageChange("breadth", e.target.value)
-                        }
-                    />
-                    <input
-                        className="input"
-                        placeholder="Height (cm)"
-                        value={packageDetails.height}
-                        onChange={(e) =>
-                            handlePackageChange("height", e.target.value)
-                        }
-                    />
-                </div>
-
-                <div className="mt-3 flex gap-4">
-                    <div>Volumetric Weight: {volumetricWeight} KG</div>
-                    <div>Applicable Weight: {applicableWeight} KG</div>
-                </div>
-
-            </OrderSection>
-            {/* Dangerous Goods */}
-            <div className="mt-8">
-                <h4 className="font-extrabold text-white">Dangerous Goods</h4>
-                <p className="mt-1 mb-3 text-sm font-semibold text-slate-300">
-                    Indicate whether the order contains any dangerous goods
-                </p>
-
-                <div className="flex gap-6 py-2">
-                    <label
-                        htmlFor="dangerousGoodsNo"
-                        className="flex items-center gap-3 text-sm font-medium text-white cursor-pointer"
-                    >
-                        <input
-                            id="dangerousGoodsNo"
-                            type="radio"
-                            name="dangerousGoods"
-                            checked={!dangerousGoods}
-                            onChange={() => setDangerousGoods(false)}
-                            className="w-5 h-5"
-                        />
-                        No
-                    </label>
-
-                    <label
-                        htmlFor="dangerousGoodsYes"
-                        className="flex items-center gap-3 text-sm font-medium text-white cursor-pointer"
-                    >
-                        <input
-                            id="dangerousGoodsYes"
-                            type="radio"
-                            name="dangerousGoods"
-                            checked={dangerousGoods}
-                            onChange={() => setDangerousGoods(true)}
-                            className="w-5 h-5"
-                        />
-                        Yes
-                    </label>
-                </div>
-            </div>
-
-            {/*Payment Method */}
-            <div className="mt-8">
-                <h4 className="font-extrabold text-white"> Payment Method</h4>
-                <p className="mt-1 mb-3 text-sm font-semibold text-slate-300">
-                    Select how the buyer will pay
-                </p>
-                <div className="flex gap-6 py-2">
-                    <label htmlFor="paymmentCOD"
-                        className="flex items-center gap-3 text-sm font-medium text-white cursor-pointer">
-                        <input
-                            id="paymentCOD"
-                            type="radio"
-                            name="paymentMethod"
-                            checked={paymentMethod === "COD"}
-                            onChange={() => setPaymentMethod("COD")}
-                            className="w-5 h-5"
-                        />
-                        Cash on Delivery (COD)
-                    </label>
-
-                    <label
-                        htmlFor="paymentPREPAID"
-                        className="flex items-center gap-3 text-sm font-medium text-white cursor-pointer"
-                    >
-                        <input
-                            id="paymentPREPAID"
-                            type="radio"
-                            name="paymentMethod"
-                            checked={paymentMethod === "PREPAID"}
-                            onChange={() => setPaymentMethod("PREPAID")}
-                            className="w-5 h-5"
-                        />
-                        Prepaid
-                    </label>
-                </div>
-
-
-
-
-
-            </div>
-
-            {/* Total Order Value */}
-            <div className="mt-6 bg-white/95 text-black rounded-md p-4 flex justify-between items-center">
-                <span className="font-semibold">Total Order Value</span>
-                <span className="font-semibold">₹ {totalOrderValue}</span>
-            </div>
-
-
-            <div className="flex justify-end gap-3">
-                <Button variant="outline" onClick={handleCancelOrder} >Cancel</Button>
-                <Button disabled={isSubmitting} onClick={createOrder}>
-                    {isSubmitting ? "Creating Order..." : "Create Order"}
-                </Button>
-
             </div>
         </div>
     );

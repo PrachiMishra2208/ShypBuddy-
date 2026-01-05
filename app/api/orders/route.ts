@@ -188,38 +188,95 @@ export async function GET(req: NextRequest) {
         }
 
         const { searchParams } = new URL(req.url);
+
+        // existing
         const orderNo = searchParams.get("orderNo");
-        const sort = searchParams.get("sort") || "desc"; // asc | desc
-        //for pagination
+        const sort = searchParams.get("sort");
+
+        // ✅ NEW: filters
+        const paymentMode = searchParams.get("paymentMode");
+        const tag = searchParams.get("tag");
+        const sku = searchParams.get("sku");
+        const hsn = searchParams.get("hsn");
+        const fromDate = searchParams.get("fromDate");
+        const toDate = searchParams.get("toDate");
+
+        // pagination
         const page = Number(searchParams.get("page") || 1);
         const limit = Number(searchParams.get("limit") || 10);
-
         const skip = (page - 1) * limit;
 
         const where: any = {
             userId: user.id,
         };
 
+        // existing
         if (orderNo) {
             where.orderNo = {
                 contains: orderNo,
             };
         }
 
+        // ✅ Payment Mode
+        if (paymentMode) {
+            where.paymentMethod = paymentMode;
+        }
 
-        //total count 
-        const totalCount = await prisma.order.count({
-            where,
-        });
+        // ✅ Pickup Tag
+        if (tag) {
+            where.pickupAddress = {
+                tag,
+            };
+        }
 
-        //fetching pagination orderss
+        // ✅ SKU
+        if (sku) {
+            where.products = {
+                some: {
+                    product: {
+                        SKU: {
+                            contains: sku,
+                            mode: "insensitive",
+                        },
+                    },
+                },
+            };
+        }
+
+        // ✅ HSN
+        if (hsn) {
+            where.products = {
+                some: {
+                    product: {
+                        HSN: {
+                            contains: hsn,
+                            mode: "insensitive",
+                        },
+                    },
+                },
+            };
+        }
+
+        // ✅ Date range
+        if (fromDate && toDate) {
+            where.createdAt = {
+                gte: new Date(fromDate),
+                lte: new Date(toDate),
+            };
+        }
+
+        // count
+        const totalCount = await prisma.order.count({ where });
+
+        // fetch orders
         const orders = await prisma.order.findMany({
             where,
             skip,
             take: limit,
             orderBy: {
-                createdAt: sort === "asc" ? "asc" : "desc",
+                createdAt: sort === "oldest" ? "asc" : "desc",
             },
+
             include: {
                 buyer: true,
                 pickupAddress: true,
@@ -237,7 +294,10 @@ export async function GET(req: NextRequest) {
             data: {
                 orders,
                 pagination: {
-                    total: totalCount, page, limit, totalPages: Math.ceil(totalCount / limit),
+                    total: totalCount,
+                    page,
+                    limit,
+                    totalPages: Math.ceil(totalCount / limit),
                 },
             },
         });

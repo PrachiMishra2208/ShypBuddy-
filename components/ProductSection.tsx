@@ -11,22 +11,40 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 
+/* ---------------- TYPES ---------------- */
+
+export type Product = {
+    name: string;
+    category: string;
+    sku?: string | null;
+    hsn?: string | null;
+    quantity: number;
+    unitPrice: number;
+    totalPrice: number;
+};
+
+type ProductSectionProps = {
+    products: Product[];
+    setProducts: React.Dispatch<React.SetStateAction<Product[]>>;
+};
+
+/* ---------------- CONSTANTS ---------------- */
+
 const CATEGORIES = [
     "Electronics",
-    "Clothing",
-    "Books",
-    "Home",
     "Beauty",
+    "Home",
+    "Fashion",
+    "Books",
     "Other",
 ];
+
+/* ---------------- COMPONENT ---------------- */
 
 export default function ProductSection({
     products,
     setProducts,
-}: {
-    products: any[];
-    setProducts: (p: any[]) => void;
-}) {
+}: ProductSectionProps) {
     const [form, setForm] = useState({
         name: "",
         category: "",
@@ -38,52 +56,27 @@ export default function ProductSection({
 
     const [errors, setErrors] = useState<Record<string, string>>({});
 
-    const handleCancel = () => {
-        setForm({
-            name: "",
-            category: "",
-            sku: "",
-            hsn: "",
-            quantity: 1,
-            unitPrice: "",
-        });
-        setErrors({});
-    };
-
-    /* ---------------- VALIDATION ---------------- */
-
+    /* ---------- VALIDATION ---------- */
     const validate = () => {
         const e: Record<string, string> = {};
 
         if (!form.name.trim()) e.name = "Product name is required";
         if (!form.category) e.category = "Category is required";
-
-        if (!form.unitPrice || Number(form.unitPrice) <= 0) {
-            e.unitPrice = "Unit price must be greater than 0";
-        }
-
-        if (form.quantity < 1) {
-            e.quantity = "Quantity cannot be less than 1";
-        }
-
-        if (form.hsn && !/^\d{4,8}$/.test(form.hsn)) {
+        if (!form.unitPrice || Number(form.unitPrice) <= 0)
+            e.unitPrice = "Price must be greater than 0";
+        if (form.quantity < 1) e.quantity = "Quantity must be at least 1";
+        if (form.hsn && !/^\d{4,8}$/.test(form.hsn))
             e.hsn = "HSN must be 4–8 digits";
-        }
-
-        if (form.sku && !/^[a-zA-Z0-9-_]+$/.test(form.sku)) {
-            e.sku = "SKU must be alphanumeric";
-        }
 
         setErrors(e);
         return Object.keys(e).length === 0;
     };
 
-    /* ---------------- HANDLERS ---------------- */
-
-    const handleAddProduct = () => {
+    /* ---------- ADD PRODUCT ---------- */
+    const addProduct = () => {
         if (!validate()) return;
 
-        const product = {
+        const product: Product = {
             name: form.name.trim(),
             category: form.category,
             sku: form.sku || null,
@@ -93,9 +86,8 @@ export default function ProductSection({
             totalPrice: form.quantity * Number(form.unitPrice),
         };
 
-        setProducts([...products, product]);
+        setProducts((prev) => [...prev, product]);
 
-        // reset
         setForm({
             name: "",
             category: "",
@@ -104,36 +96,35 @@ export default function ProductSection({
             quantity: 1,
             unitPrice: "",
         });
+
         setErrors({});
     };
 
+    /* ---------- REMOVE PRODUCT ---------- */
     const removeProduct = (index: number) => {
-        setProducts(products.filter((_, i) => i !== index));
+        setProducts((prev) => prev.filter((_, i) => i !== index));
     };
 
-    /* ---------------- UI ---------------- */
-
+    /* ---------- UI ---------- */
     return (
-        <>
+        <div className="space-y-6">
+            {/* FORM */}
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                {/* Product Name */}
                 <div>
                     <Input
-                        placeholder="Product Name *"
+                        placeholder="Product name *"
                         value={form.name}
                         onChange={(e) =>
                             setForm({ ...form, name: e.target.value })
                         }
                     />
                     {errors.name && (
-                        <p className="text-red-500 text-xs mt-1">
+                        <p className="text-red-400 text-xs mt-1">
                             {errors.name}
                         </p>
                     )}
                 </div>
 
-                {/* Category */}
-                {/* Category */}
                 <div>
                     <Select
                         value={form.category}
@@ -141,99 +132,71 @@ export default function ProductSection({
                             setForm({ ...form, category: value })
                         }
                     >
-                        <SelectTrigger className="w-full bg-[#020617] border border-white/20 text-white">
-                            <SelectValue placeholder="Select Category *" />
+                        <SelectTrigger>
+                            <SelectValue placeholder="Category *" />
                         </SelectTrigger>
-
-                        <SelectContent className="bg-[#020617] text-white border border-white/10">
+                        <SelectContent>
                             {CATEGORIES.map((c) => (
-                                <SelectItem
-                                    key={c}
-                                    value={c}
-                                    className="focus:bg-white/10 focus:text-white cursor-pointer"
-                                >
+                                <SelectItem key={c} value={c}>
                                     {c}
                                 </SelectItem>
                             ))}
                         </SelectContent>
                     </Select>
-
                     {errors.category && (
-                        <p className="text-red-500 text-xs mt-1">
+                        <p className="text-red-400 text-xs mt-1">
                             {errors.category}
                         </p>
                     )}
                 </div>
 
-                {/* SKU */}
-                <div>
-                    <Input
-                        placeholder="SKU"
-                        value={form.sku}
-                        onChange={(e) =>
-                            setForm({
-                                ...form,
-                                sku: e.target.value.replace(
-                                    /[^a-zA-Z0-9-_]/g,
-                                    ""
-                                ),
-                            })
-                        }
-                    />
-                    {errors.sku && (
-                        <p className="text-red-500 text-xs mt-1">
-                            {errors.sku}
-                        </p>
-                    )}
-                </div>
+                <Input
+                    placeholder="SKU"
+                    value={form.sku}
+                    onChange={(e) =>
+                        setForm({ ...form, sku: e.target.value })
+                    }
+                />
 
-                {/* Unit Price */}
                 <div>
                     <Input
-                        placeholder="Unit Price *"
-                        inputMode="numeric"
+                        placeholder="Unit price *"
                         value={form.unitPrice}
                         onChange={(e) =>
                             setForm({
                                 ...form,
-                                unitPrice: e.target.value.replace(
-                                    /[^0-9.]/g,
-                                    ""
-                                ),
+                                unitPrice: e.target.value.replace(/\D/g, ""),
                             })
                         }
                     />
                     {errors.unitPrice && (
-                        <p className="text-red-500 text-xs mt-1">
+                        <p className="text-red-400 text-xs mt-1">
                             {errors.unitPrice}
                         </p>
                     )}
                 </div>
             </div>
 
-            {/* HSN + Quantity */}
-            <div className="flex items-center gap-4 mt-4">
+            {/* HSN + QTY */}
+            <div className="flex gap-4 items-center">
                 <div>
                     <Input
-                        placeholder="HSN Code"
+                        placeholder="HSN"
                         value={form.hsn}
                         onChange={(e) =>
-                            setForm({
-                                ...form,
-                                hsn: e.target.value.replace(/\D/g, ""),
-                            })
+                            setForm({ ...form, hsn: e.target.value })
                         }
                     />
                     {errors.hsn && (
-                        <p className="text-red-500 text-xs mt-1">
+                        <p className="text-red-400 text-xs mt-1">
                             {errors.hsn}
                         </p>
                     )}
                 </div>
 
-                {/* Quantity */}
                 <div className="flex items-center gap-2">
                     <Button
+                        type="button"
                         variant="outline"
                         onClick={() =>
                             setForm({
@@ -252,6 +215,7 @@ export default function ProductSection({
                     />
 
                     <Button
+                        type="button"
                         variant="outline"
                         onClick={() =>
                             setForm({
@@ -263,25 +227,18 @@ export default function ProductSection({
                         +
                     </Button>
                 </div>
-
-                {errors.quantity && (
-                    <p className="text-red-500 text-xs">{errors.quantity}</p>
-                )}
             </div>
 
-            {/* Add Button */}
-            <Button className="mt-5" onClick={handleAddProduct}>
-                + Add Product
-            </Button>
-            <Button variant="outline" onClick={handleCancel}></Button>
+            {/* ADD BUTTON */}
+            <Button onClick={addProduct}>Add Product</Button>
 
-            {/* Added Products */}
+            {/* PRODUCT LIST */}
             {products.length > 0 && (
-                <div className="mt-6 space-y-3">
+                <div className="space-y-3">
                     {products.map((p, i) => (
                         <div
                             key={i}
-                            className="flex justify-between items-center border border-white/10 rounded-md p-3"
+                            className="flex justify-between items-center rounded-lg border border-white/10 p-4"
                         >
                             <div>
                                 <p className="font-semibold">{p.name}</p>
@@ -291,9 +248,9 @@ export default function ProductSection({
                             </div>
 
                             <div className="flex items-center gap-4">
-                                <p>₹ {p.totalPrice}</p>
+                                <span>₹ {p.totalPrice}</span>
                                 <button
-                                    className="text-red-400 text-sm"
+                                    className="text-red-400 text-sm hover:underline"
                                     onClick={() => removeProduct(i)}
                                 >
                                     Remove
@@ -303,6 +260,6 @@ export default function ProductSection({
                     ))}
                 </div>
             )}
-        </>
+        </div>
     );
 }

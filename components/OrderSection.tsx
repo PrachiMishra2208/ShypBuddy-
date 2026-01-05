@@ -1,14 +1,29 @@
-export default function OrderSection({
-    title,
-    children,
-}: {
-    title: string;
-    children: React.ReactNode;
-}) {
+"use client";
+
+import { useEffect, useState } from "react";
+import { DatePicker } from "@/components/date-picker";
+
+export default function OrderSection() {
+    const [fromDate, setFromDate] = useState<Date | undefined>();
+    const [toDate, setToDate] = useState<Date | undefined>();
+
+    useEffect(() => {
+        fetchOrders();
+    }, [fromDate, toDate]);
+
+    async function fetchOrders() {
+        const params = new URLSearchParams();
+
+        if (fromDate) params.append("fromDate", fromDate.toISOString());
+        if (toDate) params.append("toDate", toDate.toISOString());
+
+        await fetch(`/api/orders?${params.toString()}`);
+    }
+
     return (
-        <div className="rounded-xl border border-white/10 bg-[#020617] p-6">
-            <h2 className="text-lg font-semibold mb-4">{title}</h2>
-            {children}
+        <div className="flex gap-4">
+            <DatePicker date={fromDate} setDate={setFromDate} placeholder="From date" />
+            <DatePicker date={toDate} setDate={setToDate} placeholder="To date" />
         </div>
     );
 }
